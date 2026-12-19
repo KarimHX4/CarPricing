@@ -2,8 +2,12 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 let client = null;
+let clientKey = null;
 function getClient() {
-  if (!client) client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  if (!client || clientKey !== process.env.ANTHROPIC_API_KEY) {
+    clientKey = process.env.ANTHROPIC_API_KEY;
+    client = new Anthropic({ apiKey: clientKey });
+  }
   return client;
 }
 

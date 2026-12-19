@@ -1,99 +1,165 @@
+import { initSettings, openSettings } from './settings.js';
+
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : null);
-const eur = (n) => (n == null || !Number.isFinite(n) ? '—' : `${Math.round(n).toLocaleString('fr-FR')} €`);
-const kmf = (n) => (n == null ? '—' : `${Math.round(n).toLocaleString('fr-FR')} km`);
+const num = (n) => (n == null || n === '' ? null : Number(n));
+const eur = (n) => { const x = num(n); return x == null || !Number.isFinite(x) ? '—' : `${Math.round(x).toLocaleString('fr-FR')} €`; };
+const kmf = (n) => { const x = num(n); return x == null || !Number.isFinite(x) ? '—' : `${Math.round(x).toLocaleString('fr-FR')} km`; };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s);
 
 let CONFIG = null;
+let mode = 'cg'; // 'cg' = carte grise / saisie, 'plaque'
+let cgExtra = {};
 const state = { vehicle: null, sheet: null, estimate: null, advice: null, steps: new Map() };
 
 // ---------------------------------------------------------------- init
 init();
 async function init() {
-  CONFIG = await (await fetch('/api/config')).json();
+  initSettings({ onChange: refreshConfig });
+  await refreshConfig();
+
   const regionSel = $('#region');
   regionSel.innerHTML = CONFIG.regions.map((r) => `<option value="${r.id}">${esc(r.nom)}</option>`).join('');
-  regionSel.value = localStorage.getItem('region') || 'hdf';
-
-  $('#compare').innerHTML = CONFIG.regions.map((r) => chip('compare', r.id, r.nom, ['france', 'idf'].includes(r.id))).join('');
-  $('#sources').innerHTML = CONFIG.sources.map((s) => chip('sources', s.id, s.nom, true)).join('');
+  regionSel.value = store('region') || 'hdf';
+  $('#compare').innerHTML = CONFIG.regions.map((r) => chip(r.id, r.nom, ['france', 'idf'].includes(r.id))).join('');
+  $('#sources').innerHTML = CONFIG.sources.map((s) => chip(s.id, s.nom, true, s.type === 'cote' ? 'cote' : '')).join('');
   try {
-    const saved = JSON.parse(localStorage.getItem('sources') || 'null');
+    const saved = JSON.parse(store('sources') || 'null');
     if (saved) document.querySelectorAll('#sources input').forEach((i) => (i.checked = saved.includes(i.value)));
-  } catch { /* stockage indisponible */ }
+  } catch { /* */ }
 
-  const banners = [];
-  if (!CONFIG.recherche) banners.push('<div class="banner"><b>Mode démo.</b> Aucune clé configurée : les annonces affichées sont <b>simulées</b>. Ajoute <code>GEMINI_API_KEY</code> et <code>TAVILY_API_KEY</code> (gratuites) dans <code>.env</code> pour de vraies recherches.</div>');
-  else if (CONFIG.recherche === 'gemini') banners.push('<div class="banner"><b>Recherche via Gemini + Google Search</b> (expérimental) : les liens d’annonces ne sont pas vérifiables. Ajoute <code>TAVILY_API_KEY</code> (gratuit) pour des liens fiables.</div>');
-  if (CONFIG.recherche && !CONFIG.plaque) {
-    $('#use-manual').checked = true;
-    $('#manual-box').open = true;
-    $('#plaque').placeholder = 'AB-123-CD';
-    $('#plaque').title = 'Lecture de plaque payante désactivée : la plaque sert seulement d’étiquette';
-    $('.plate-field .label').textContent = 'Immatriculation (facultatif)';
-  }
-  if (!CONFIG.ia) { $('.cg').hidden = true; }
-  $('#banners').innerHTML = banners.join('');
-  $('#cg-file').addEventListener('change', onCarteGrise);
-
-  const updateHint = () => {
-    const n = selectedCompare().length + 1;
-    $('#cost-hint').textContent = CONFIG.recherche ? `${n} zone${n > 1 ? 's' : ''} interrogée${n > 1 ? 's' : ''} · ~${n * 6 + 5} recherches Tavily sur 1 000 gratuites / mois · 1 à 2 min` : '';
-  };
-  $('#compare').addEventListener('change', updateHint);
-  regionSel.addEventListener('change', updateHint);
+  $('#src-all').addEventListener('click', () => { document.querySelectorAll('#sources input').forEach((i) => (i.checked = true)); updateHint(); });
+  $('#src-none').addEventListener('click', () => { document.querySelectorAll('#sources input').forEach((i) => (i.checked = false)); updateHint(); });
+  for (const el of ['#compare', '#sources', '#region']) $(el).addEventListener('change', updateHint);
   updateHint();
 
   $('#km').addEventListener('input', (e) => {
-    const digits = e.target.value.replace(/\D/g, '');
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 7);
     e.target.value = digits ? Number(digits).toLocaleString('fr-FR') : '';
   });
-  $('#plaque').addEventListener('input', (e) => {
-    const c = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    e.target.value = /^[A-Z]{2}\d/.test(c) ? [c.slice(0, 2), c.slice(2, 5), c.slice(5, 7)].filter(Boolean).join('-') : c;
-  });
+  for (const el of [$('#plaque'), document.querySelector('[data-m="plaque"]')]) el.addEventListener('input', formatPlate);
+
+  $('#tab-btn-cg').addEventListener('click', () => setMode('cg'));
+  $('#tab-btn-plaque').addEventListener('click', () => setMode('plaque'));
+  setMode(CONFIG.plaque || !CONFIG.recherche ? 'plaque' : 'cg');
+
+  $('#cg-file').addEventListener('change', (e) => { onCarteGrise(e.target.files?.[0]); e.target.value = ''; });
+  const drop = $('#drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); onCarteGrise(e.dataTransfer.files?.[0]); });
+
   $('#form').addEventListener('submit', onSubmit);
+  $('#again').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); $('#km').focus(); });
+  $('#print').addEventListener('click', () => window.print());
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-open-settings]');
+    if (t) openSettings(t.dataset.openSettings || undefined);
+  });
 }
 
-function chip(name, value, label, checked) {
-  return `<label class="chip"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; }
+  return null;
+}
+
+async function refreshConfig() {
+  CONFIG = await (await fetch('/api/config')).json();
+  renderStatus();
+  if (CONFIG.regions && $('#tab-btn-plaque')) setMode(mode);
+  updateHint();
+}
+
+function renderStatus() {
+  const chips = [
+    ['IA', CONFIG.ia === 'gemini' ? 'Gemini' : CONFIG.ia === 'anthropic' ? 'Claude' : null, 'gemini'],
+    ['Recherche', { tavily: 'Tavily', gemini: 'Google (Gemini)', claude: 'Claude' }[CONFIG.recherche] || null, 'tavily'],
+  ];
+  $('#status-chips').innerHTML = chips.map(([k, v, svc]) =>
+    `<button type="button" class="chip-status ${v ? 'ok' : 'missing'}" data-open-settings="${svc}" title="${v ? 'Configuré' : 'À configurer'}">${k} : ${esc(v || 'à configurer')}</button>`).join('');
+
+  const banners = [];
+  if (!CONFIG.recherche) {
+    banners.push(`<div class="banner onboard">
+      <div><b>Mode démo : les annonces affichées sont simulées.</b><br>Pour de vraies estimations, ajoute deux clés gratuites (Gemini et Tavily). Le tuto pas à pas est dans les réglages, ça prend 5 minutes.</div>
+      <button type="button" class="btn" data-open-settings="">Configurer les clés</button></div>`);
+  } else if (!CONFIG.ia) {
+    banners.push('<div class="banner">Il manque la clé <b>Gemini</b> pour lire les pages trouvées. <button type="button" class="link" data-open-settings="gemini">Ajouter</button></div>');
+  } else if (CONFIG.recherche === 'gemini') {
+    banners.push('<div class="banner"><b>Recherche via Gemini + Google Search</b> (expérimental) : les liens d’annonces ne sont pas vérifiables. <button type="button" class="link" data-open-settings="tavily">Ajouter Tavily (gratuit)</button> pour des liens fiables.</div>');
+  }
+  $('#banners').innerHTML = banners.join('');
+}
+
+function setMode(m) {
+  mode = m;
+  const cg = m === 'cg';
+  $('#tab-btn-cg').setAttribute('aria-selected', String(cg));
+  $('#tab-btn-plaque').setAttribute('aria-selected', String(!cg));
+  $('#tab-cg').hidden = !cg;
+  $('#tab-plaque').hidden = cg;
+  $('#drop').hidden = !CONFIG.ia;
+  if (!CONFIG.ia && cg) $('#cg-status').innerHTML = 'Lecture de la photo : <button type="button" class="link" data-open-settings="gemini">ajoute la clé Gemini (gratuite)</button>, ou remplis les champs.';
+  else if ($('#cg-status').dataset.filled !== '1') $('#cg-status').textContent = '';
+  const note = $('#plate-note');
+  if (CONFIG.plaque) note.textContent = 'Plaque lue dans le fichier des cartes grises via RegCheck (1 crédit par plaque, mis en cache 30 jours).';
+  else if (!CONFIG.recherche) note.textContent = 'Mode démo : n’importe quelle plaque renvoie une Peugeot 308 fictive.';
+  else note.innerHTML = 'La lecture de plaque passe par RegCheck, payant après 10 essais. <button type="button" class="link" data-open-settings="regcheck">Configurer RegCheck</button> ou utilise l’onglet <button type="button" class="link" id="go-cg">Carte grise ou saisie</button> (gratuit).';
+  $('#go-cg')?.addEventListener('click', () => setMode('cg'));
+}
+
+function updateHint() {
+  const nSrc = document.querySelectorAll('#sources input:checked').length;
+  $('#src-count').textContent = `${nSrc} site${nSrc > 1 ? 's' : ''}`;
+  if (!CONFIG) return;
+  const n = selectedCompare().length + 1;
+  $('#cost-hint').textContent = CONFIG.recherche === 'tavily'
+    ? `${n} zone${n > 1 ? 's' : ''} · environ ${n * 6 + 5} recherches Tavily (sur 1 000 gratuites / mois) · 1 à 2 min`
+    : CONFIG.recherche ? `${n} zone${n > 1 ? 's' : ''} · 1 à 3 min` : 'Mode démo · résultat immédiat';
+}
+
+function chip(value, label, checked, cls = '') {
+  return `<label class="chip ${cls}"><input type="checkbox" value="${esc(value)}" ${checked ? 'checked' : ''}><span>${esc(label)}</span></label>`;
 }
 const selectedCompare = () => [...document.querySelectorAll('#compare input:checked')].map((i) => i.value).filter((v) => v !== $('#region').value);
 const selectedSources = () => [...document.querySelectorAll('#sources input:checked')].map((i) => i.value);
 
+function formatPlate(e) {
+  const c = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  e.target.value = /^[A-Z]{2}\d/.test(c) ? [c.slice(0, 2), c.slice(2, 5), c.slice(5, 7)].filter(Boolean).join('-') : c;
+}
+
 // ---------------------------------------------------------------- carte grise
-async function onCarteGrise(e) {
-  const file = e.target.files?.[0];
+async function onCarteGrise(file) {
   if (!file) return;
   const status = $('#cg-status');
   status.className = 'hint';
-  status.textContent = 'Lecture de la carte grise…';
+  status.innerHTML = '<span class="spin"></span> Lecture de la carte grise…';
   try {
+    if (!/^image\//.test(file.type)) throw new Error('Ce fichier n’est pas une image.');
     const image = await shrink(file, 1800);
     const res = await fetch('/api/carte-grise', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image }) });
     const v = await res.json();
     if (!res.ok) throw new Error(v.error);
+    let filled = 0;
     for (const el of document.querySelectorAll('[data-m]')) {
       const val = v[el.dataset.m];
       if (val == null || val === '') continue;
       if (el.tagName === 'SELECT' && ![...el.options].some((o) => o.value === String(val))) el.add(new Option(val, val));
       el.value = val;
+      el.classList.add('filled');
+      filled++;
     }
-    if (v.plaque) $('#plaque').value = v.plaque;
-    cgExtra = { vin: v.vin, places: v.places, co2: v.co2, cylindree: v.cylindree, carrosserie: v.carrosserie, source: v.source, plaque: v.plaque };
-    $('#use-manual').checked = true;
-    $('#manual-box').open = true;
+    cgExtra = { vin: v.vin, places: v.places, co2: v.co2, cylindree: v.cylindree, carrosserie: v.carrosserie, puissanceFiscale: v.puissanceFiscale, source: v.source };
     status.className = 'hint ok';
-    status.textContent = `Lu : ${[v.marque, v.version, v.dateMiseEnCirculation, v.energie].filter(Boolean).join(' · ')}. Vérifie les champs ci-dessous, complète le modèle si besoin.${v.remarque ? ` (${v.remarque})` : ''}`;
+    status.dataset.filled = '1';
+    status.textContent = `✓ ${filled} champs remplis depuis la carte grise. Vérifie-les (en surbrillance) et complète le modèle si besoin.${v.remarque ? ` Remarque : ${v.remarque}` : ''}`;
   } catch (err) {
     status.className = 'hint err';
     status.textContent = err.message;
-  } finally {
-    e.target.value = '';
   }
 }
-let cgExtra = {};
 
 function shrink(file, max) {
   return new Promise((resolve, reject) => {
@@ -115,34 +181,60 @@ function manualVehicle() {
   const v = { source: 'Saisie manuelle', ...cgExtra };
   document.querySelectorAll('[data-m]').forEach((el) => (v[el.dataset.m] = el.value.trim()));
   if (v.dateMiseEnCirculation) v.annee = Number(v.dateMiseEnCirculation.slice(0, 4));
-  v.marque = v.marque?.toUpperCase();
+  v.marque = v.marque ? v.marque.toUpperCase() : '';
+  v.modele = v.modele ? v.modele.toUpperCase() : '';
   v.finition = v.finition ? v.finition.toUpperCase() : null;
   v.gtLine = /GT[\s-]?LINE/i.test(`${v.finition || ''} ${v.version || ''}`);
-  if (!v.plaque && $('#plaque').value) v.plaque = $('#plaque').value;
   return v;
 }
 
 // ---------------------------------------------------------------- flux principal
+function formError(msg, focusEl) {
+  const el = $('#form-error');
+  el.hidden = !msg;
+  el.textContent = msg || '';
+  if (msg && focusEl) focusEl.focus();
+  return !msg;
+}
+
 async function onSubmit(e) {
   e.preventDefault();
-  const km = Number($('#km').value.replace(/\D/g, ''));
+  const kmRaw = $('#km').value.replace(/\D/g, '');
+  const km = Number(kmRaw);
+  if (!kmRaw) return formError('Indique le kilométrage.', $('#km'));
+  if (km > 900000) return formError('Kilométrage invalide.', $('#km'));
+  let manual = null;
+  if (mode === 'cg') {
+    manual = manualVehicle();
+    if (!manual.marque) return formError('Indique la marque (ou lis la carte grise en photo).', document.querySelector('[data-m="marque"]'));
+    if (!manual.modele) return formError('Indique le modèle.', document.querySelector('[data-m="modele"]'));
+    if (!manual.annee || manual.annee < 1950 || manual.annee > new Date().getFullYear()) return formError('Indique la date de 1re mise en circulation.', document.querySelector('[data-m="dateMiseEnCirculation"]'));
+  } else if (!$('#plaque').value.trim()) {
+    return formError('Indique la plaque.', $('#plaque'));
+  }
+  formError('');
+
   const region = $('#region').value;
-  try { localStorage.setItem('region', region); localStorage.setItem('sources', JSON.stringify(selectedSources())); } catch { /* */ }
-  if (!km && km !== 0) return alert('Indique le kilométrage.');
+  store('region', region);
+  store('sources', JSON.stringify(selectedSources()));
+  if (!selectedSources().length) return formError('Coche au moins un site à interroger.');
 
   Object.assign(state, { vehicle: null, sheet: null, estimate: null, advice: null, steps: new Map() });
   $('#go').disabled = true;
+  $('#go').textContent = 'Estimation en cours…';
   $('#progress').hidden = false;
   $('#results').hidden = true;
   $('#advice-card').hidden = true;
   renderSteps();
+  const t0 = Date.now();
+  const timer = setInterval(() => { $('#elapsed').textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  $('#progress').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   try {
-    if ($('#use-manual').checked) {
-      state.vehicle = manualVehicle();
-      if (!state.vehicle.marque || !state.vehicle.modele || !state.vehicle.annee) throw new Error('Saisie manuelle : marque, modèle et date de mise en circulation sont nécessaires.');
+    if (manual) {
+      state.vehicle = manual;
     } else {
-      setStep('plaque', 'en-cours', 'Identification de la plaque (SIV)');
+      setStep('plaque', 'en-cours', 'Identification de la plaque');
       const res = await fetch('/api/vehicle', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plaque: $('#plaque').value }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -156,7 +248,9 @@ async function onSubmit(e) {
   } catch (err) {
     setStep('erreur', 'erreur', 'Erreur', err.message);
   } finally {
+    clearInterval(timer);
     $('#go').disabled = false;
+    $('#go').textContent = 'Estimer le prix';
   }
 }
 
@@ -188,7 +282,7 @@ function onEvent(type, d) {
   if (type === 'estimate') { state.estimate = d; renderPrice(); renderRegions(); renderChart(); renderTable(); renderSources(); }
   if (type === 'advice') { state.advice = d; renderAdvice(); renderSources(); }
   if (type === 'fatal') setStep('erreur', 'erreur', 'Erreur', d.error);
-  if (type === 'done') $('#progress').hidden = true;
+  if (type === 'done') { $('#progress').hidden = true; $('#price-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 
 function setStep(id, status, label, detail) {
@@ -312,7 +406,7 @@ function renderChart() {
   const W = 1000, H = 420, m = { l: 72, r: 24, t: 16, b: 44 };
   const target = { km: e.km, prix: e.resume.prixAnnonceMarche };
   const xs = [...pts.map((p) => p.km), target.km], ys = [...pts.map((p) => p.prix), target.prix || 0].filter(Boolean);
-  const x0 = 0, x1 = niceMax(Math.max(...xs) * 1.05);
+  const x0 = 0, x1 = niceMax(Math.max(1000, ...xs) * 1.05);
   const y0 = Math.max(0, niceFloor(Math.min(...ys) * 0.9)), y1 = niceMax(Math.max(...ys) * 1.05);
   const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (W - m.l - m.r);
   const Y = (v) => H - m.b - ((v - y0) / (y1 - y0)) * (H - m.t - m.b);
@@ -424,6 +518,7 @@ function renderSources() {
 
 // ---------------------------------------------------------------- utilitaires graphiques
 function niceStep(range, n) {
+  if (!(range > 0)) return 1;
   const raw = range / n, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
 }

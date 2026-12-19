@@ -15,15 +15,28 @@ export function llmProvider() {
 
 export const geminiModel = () => process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
-async function geminiCall(model, body) {
-  const res = await fetch(`${GEMINI_URL}/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify(body),
-  });
+async function geminiCall(model, body, attempt = 0) {
+  let res;
+  try {
+    res = await fetch(`${GEMINI_URL}/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(180000),
+    });
+  } catch (e) {
+    throw new Error(`Impossible de joindre Gemini (${e.name === 'TimeoutError' ? 'délai dépassé' : 'connexion internet ou pare-feu ?'}).`);
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = json?.error?.message || `HTTP ${res.status}`;
+    // Surcharge passagère (ou limite par minute) : une nouvelle tentative après une pause.
+    if ((res.status === 503 || res.status === 500 || (res.status === 429 && /minute|per_minute|retry/i.test(msg))) && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 4000 * (attempt + 1)));
+      return geminiCall(model, body, attempt + 1);
+    }
+    if ((res.status === 400 || res.status === 403) && /API key|API_KEY|permission|unauthenticated/i.test(msg)) throw new Error('Clé Gemini refusée : vérifie-la dans Réglages.');
+    if (res.status === 404 && /model/i.test(msg)) throw new Error(`Modèle Gemini « ${model} » introuvable : choisis-en un autre dans Réglages avancés.`);
     const err = new Error(res.status === 429 ? `Quota Gemini atteint (offre gratuite) : ${msg}` : `Gemini : ${msg}`);
     err.status = res.status;
     throw err;

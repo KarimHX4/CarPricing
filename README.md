@@ -15,14 +15,16 @@ Une page web qui estime le **prix de vente d’une voiture d’occasion** à par
 
 ```bash
 npm install
-cp .env.example .env
-# colle tes deux clés gratuites dans .env :
-#   GEMINI_API_KEY  → https://aistudio.google.com/apikey
-#   TAVILY_API_KEY  → https://app.tavily.com
 npm start                 # → http://localhost:3000
 ```
 
+Puis clique sur **⚙ Réglages & clés** en haut de la page : un tuto pas à pas explique comment obtenir les deux clés gratuites (Gemini et Tavily), avec un bouton **Tester** pour chacune. Les clés sont enregistrées sur ton ordinateur dans `data/settings.json` (exclu de Git) et ne sont jamais réaffichées en entier.
+
+Tu peux aussi les mettre dans un fichier `.env` (voir `.env.example`) ; une clé saisie dans la page a priorité sur le `.env`.
+
 Sans aucune clé, l’appli démarre en **mode démo** (annonces simulées, clairement signalées).
+
+Le serveur n’écoute que sur ton ordinateur (`127.0.0.1`). Pour l’ouvrir depuis ton téléphone sur le même Wi-Fi : `HOST=0.0.0.0 npm start` ; les réglages restent modifiables uniquement depuis l’ordinateur.
 
 ## Ce qui est gratuit, ce qui est payant
 
@@ -60,6 +62,7 @@ Sans Tavily, `SEARCH_PROVIDER=gemini` fait chercher Gemini lui-même via Google 
 ```
 server/
   index.js       API Express + flux SSE de progression
+  settings.js    clés saisies dans la page (data/settings.json)
   cartegrise.js  photo de carte grise → véhicule (IA)
   plate.js       plaque → véhicule (RegCheck, option) + lecture de la finition
   research.js    fiche, annonces, conseils (quel que soit le fournisseur)
@@ -71,6 +74,6 @@ server/
   sources.js     sites interrogés
   demo.js        données simulées du mode démo
   cache.js       cache disque
-public/          page web (HTML/CSS/JS sans build)
+public/          page web (HTML/CSS/JS sans build), settings.js = fenêtre Réglages
 test/            tests (npm test), sans appel réseau
 ```

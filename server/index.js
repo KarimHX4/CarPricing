@@ -9,6 +9,11 @@ import { lookupPlate, parseVersion } from './plate.js';
 import { llmProvider, geminiModel } from './llm.js';
 import { searchProvider } from './search.js';
 import { readCarteGrise } from './cartegrise.js';
+import { loadSettings, publicSettings, saveSettings } from './settings.js';
+import { geminiGenerate } from './llm.js';
+import { tavilySearch } from './search.js';
+
+loadSettings();
 import { vehicleSheet, marketListings, sellingAdvice } from './research.js';
 import { estimate } from './pricing.js';
 import { demoSheet, demoListings, demoAdvice } from './demo.js';
@@ -27,6 +32,60 @@ app.get('/api/config', (_req, res) => {
     regions: REGIONS.map(({ id, nom }) => ({ id, nom })),
     sources: SOURCES,
   });
+});
+
+// ---- Réglages (clés API), réservés à l'ordinateur qui fait tourner le serveur ----
+const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+function localOnly(req, res, next) {
+  if (isLocal(req) || process.env.ALLOW_REMOTE_SETTINGS === '1') return next();
+  res.status(403).json({ error: 'Les réglages ne sont modifiables que depuis l’ordinateur qui fait tourner CarPricing.' });
+}
+
+app.get('/api/settings', localOnly, (_req, res) => res.json(publicSettings()));
+
+app.post('/api/settings', localOnly, (req, res) => {
+  try {
+    const { warnings } = saveSettings(req.body || {});
+    res.json({ ok: true, warnings, settings: publicSettings() });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.post('/api/settings/test', localOnly, async (req, res) => {
+  const service = req.body?.service;
+  const t0 = Date.now();
+  try {
+    let detail = '';
+    if (service === 'gemini') {
+      if (!process.env.GEMINI_API_KEY) throw new Error('Aucune clé Gemini enregistrée.');
+      const r = await geminiGenerate({ prompt: 'Réponds uniquement par le mot OK.' });
+      detail = `réponse « ${r.text.trim().slice(0, 20)} » du modèle ${geminiModel()}`;
+    } else if (service === 'tavily') {
+      if (!process.env.TAVILY_API_KEY) throw new Error('Aucune clé Tavily enregistrée.');
+      const r = await tavilySearch('Peugeot 308 occasion', { maxResults: 1, rawChars: 0 });
+      detail = `${r.length} résultat (1 crédit utilisé)`;
+    } else if (service === 'anthropic') {
+      if (!process.env.ANTHROPIC_API_KEY) throw new Error('Aucune clé Anthropic enregistrée.');
+      const { default: Anthropic } = await import('@anthropic-ai/sdk');
+      await new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }).messages.create({
+        model: process.env.CLAUDE_MODEL || 'claude-sonnet-5-5', max_tokens: 5, messages: [{ role: 'user', content: 'OK' }],
+      });
+      detail = 'clé acceptée';
+    } else if (service === 'regcheck') {
+      if (!process.env.REGCHECK_USERNAME) throw new Error('Aucun identifiant RegCheck enregistré.');
+      const r = await fetch(`https://www.regcheck.org.uk/ajax/getcredits.aspx?username=${encodeURIComponent(process.env.REGCHECK_USERNAME)}`);
+      const credits = Number((await r.text()).trim());
+      if (!Number.isFinite(credits)) throw new Error('Identifiant inconnu.');
+      if (credits <= 0) throw new Error('Identifiant reconnu, mais plus aucun crédit.');
+      detail = `${credits} crédit${credits > 1 ? 's' : ''} restant${credits > 1 ? 's' : ''}`;
+    } else {
+      throw new Error('Service inconnu.');
+    }
+    res.json({ ok: true, detail, ms: Date.now() - t0 });
+  } catch (e) {
+    res.json({ ok: false, error: e.message });
+  }
 });
 
 app.post('/api/vehicle', async (req, res) => {
@@ -157,8 +216,9 @@ function dedupeSources(list) {
 }
 
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1'; // HOST=0.0.0.0 pour l'ouvrir au réseau local (les réglages restent bloqués)
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
+  app.listen(PORT, HOST, () => {
     console.log(`CarPricing → http://localhost:${PORT}`);
     console.log(`IA : ${llmProvider() || 'aucune'} · recherche web : ${searchProvider() || 'aucune (mode démo, annonces simulées)'}`);
     if (!process.env.REGCHECK_USERNAME) console.log('Plaque : pas de RegCheck → photo de carte grise ou saisie manuelle.');

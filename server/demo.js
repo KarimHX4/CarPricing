@@ -8,7 +8,7 @@ function rng(seed) {
 
 export function demoSheet(v) {
   return {
-    designation: `${v.marque} ${v.modele} ${v.version}`,
+    designation: `${v.marque} ${v.version}`,
     generation: v.libelleModele || '',
     finition: v.finition,
     gt_line: !!v.gtLine,

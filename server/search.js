@@ -25,15 +25,22 @@ export async function tavilySearch(query, { domains, maxResults = 8, rawChars = 
     include_raw_content: 'markdown',
   };
   if (domains?.length) body.include_domains = domains;
-  const res = await fetch('https://api.tavily.com/search', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
-    body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch('https://api.tavily.com/search', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(60000),
+    });
+  } catch (e) {
+    throw new Error(`Impossible de joindre Tavily (${e.name === 'TimeoutError' ? 'délai dépassé' : 'connexion internet ou pare-feu ?'}).`);
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = json?.detail?.error || json?.error || `HTTP ${res.status}`;
-    throw new Error(res.status === 432 || res.status === 429 ? `Quota Tavily atteint : ${msg}` : `Tavily : ${msg}`);
+    if (res.status === 401) throw new Error('Clé Tavily refusée : vérifie-la dans Réglages.');
+    throw new Error(res.status === 432 || res.status === 433 || res.status === 429 ? `Quota Tavily atteint : ${msg}` : `Tavily : ${msg}`);
   }
   return (json.results || []).map((r) => ({
     url: r.url,
