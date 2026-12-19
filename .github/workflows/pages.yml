@@ -24,4 +24,8 @@ jobs:
       - run: npm test
       - run: npm run build:web
       - name: docs/ est-il à jour ?
-        run: git diff --exit-code -- docs || (echo "::error::docs/ n'est pas à jour : lance npm run build:web et committe docs/." && exit 1)
+        run: |
+          if ! git diff --exit-code -- docs; then
+            echo "::error::docs/ n'est pas à jour. Lance npm run build:web et committe docs/."
+            exit 1
+          fi
