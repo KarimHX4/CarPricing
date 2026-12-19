@@ -1,18 +1,23 @@
-# Vérifie à chaque push que les tests passent et que la version en ligne (docs/) est à jour.
-# La publication elle-même est faite par GitHub Pages à partir de la branche main.
-# Si docs/ n'est pas à jour : lance `npm run build:web` puis committe docs/.
-name: Tests et version en ligne
+# Teste, construit la version en ligne (docs/) et la publie sur GitHub Pages à chaque push sur main.
+# Réglage unique du dépôt : Settings → Pages → Source : « GitHub Actions ».
+name: Version en ligne
 
 on:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,9 +28,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:web
-      - name: docs/ est-il à jour ?
-        run: |
-          if ! git diff --exit-code -- docs; then
-            echo "::error::docs/ n'est pas à jour. Lance npm run build:web et committe docs/."
-            exit 1
-          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
