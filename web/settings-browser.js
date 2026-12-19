@@ -14,6 +14,7 @@ function read() {
 
 export function loadSettings() {
   globalThis.process ||= { env: {} };
+  process.env.NO_KEYLESS = '1'; // Tavily sans compte refusé par les navigateurs
   for (const [k, v] of Object.entries(read())) if (k in FIELDS && v) process.env[k] = v;
 }
 

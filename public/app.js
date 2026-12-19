@@ -84,12 +84,14 @@ function renderStatus() {
   const banners = [];
   if (!CONFIG.recherche) {
     banners.push(`<div class="banner onboard">
-      <div><b>Mode démo : les annonces affichées sont simulées.</b><br>Pour de vraies estimations, ajoute <b>une seule clé gratuite : Gemini</b>, sans carte bancaire. Le tuto pas à pas est dans les réglages, ça prend 3 minutes.</div>
+      <div><b>Mode démo : les annonces affichées sont simulées.</b><br>${CONFIG.hebergement === 'web'
+        ? 'Pour de vraies estimations, ajoute une clé <b>Gemini</b> gratuite, et de préférence une clé <b>Tavily</b> gratuite pour les annonces. Le tuto pas à pas est dans les réglages.'
+        : 'Pour de vraies estimations, ajoute <b>une seule clé gratuite : Gemini</b>, sans carte bancaire. Le tuto pas à pas est dans les réglages, ça prend 3 minutes.'}</div>
       <button type="button" class="btn" data-open-settings="">Configurer les clés</button></div>`);
   } else if (!CONFIG.ia) {
     banners.push('<div class="banner">Il manque la clé <b>Gemini</b> pour lire les pages trouvées. <button type="button" class="link" data-open-settings="gemini">Ajouter</button></div>');
   } else if (CONFIG.recherche === 'gemini') {
-    banners.push('<div class="banner"><b>Recherche via Gemini + Google Search</b> (expérimental) : les liens d’annonces ne sont pas vérifiables. <button type="button" class="link" data-open-settings="tavily">Ajouter Tavily (gratuit)</button> pour des liens fiables.</div>');
+    banners.push('<div class="banner"><b>Recherche via la recherche Google de Gemini</b> (expérimental) : elle n’est pas ouverte à toutes les clés, et les liens d’annonces ne sont pas vérifiables. <button type="button" class="link" data-open-settings="tavily">Ajoute une clé Tavily gratuite</button> pour des résultats fiables.</div>');
   }
   $('#banners').innerHTML = banners.join('');
 }

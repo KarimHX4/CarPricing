@@ -73,6 +73,11 @@ export async function geminiGrounded({ system, prompt, model = process.env.GEMIN
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     tools: [{ google_search: {} }],
     generationConfig: { temperature: 0.2, maxOutputTokens: 16384 },
+  }).catch((e) => {
+    if (/introuvable|404|not found|permission|403|not supported|billing|paid/i.test(e.message)) {
+      throw new Error('La recherche Google gratuite de Gemini n’est pas ouverte à ta clé. Ajoute une clé Tavily gratuite dans Réglages, ou utilise la version locale (elle cherche sans clé Tavily).');
+    }
+    throw e;
   });
   const text = geminiText(json);
   const meta = json?.candidates?.[0]?.groundingMetadata || {};

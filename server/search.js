@@ -7,8 +7,10 @@ export function searchProvider() {
   if (forced === 'gemini' && process.env.GEMINI_API_KEY) return 'gemini';
   if (forced === 'claude' && process.env.ANTHROPIC_API_KEY) return 'claude';
   if (forced === 'none') return null;
-  // Tavily marche aussi SANS clé (mode « keyless », gratuit, ~30 recherches / heure par adresse IP).
-  if (llmProvider() === 'gemini' || process.env.TAVILY_API_KEY) return 'tavily';
+  // Tavily marche aussi SANS clé (mode « keyless », gratuit, ~30 recherches / heure par adresse IP),
+  // mais seulement depuis un serveur : les navigateurs le refusent (version en ligne → NO_KEYLESS=1).
+  if (process.env.TAVILY_API_KEY) return 'tavily';
+  if (llmProvider() === 'gemini') return process.env.NO_KEYLESS === '1' ? 'gemini' : 'tavily';
   if (process.env.ANTHROPIC_API_KEY) return 'claude';
   return null;
 }

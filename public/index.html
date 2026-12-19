@@ -151,7 +151,8 @@
         <button value="close" class="icon-btn" aria-label="Fermer">✕</button>
       </header>
       <div class="dlg-body">
-        <p class="intro">Pour de vraies estimations, il suffit d’<b>une clé gratuite : Gemini</b> (3 minutes, sans carte bancaire). La recherche d’annonces (Tavily) marche déjà <b>sans compte</b> ; une clé Tavily gratuite est seulement utile si tu fais beaucoup d’estimations. Sans clé Gemini, l’appli reste en mode démo avec des annonces simulées.</p>
+        <p class="intro only-web">Pour de vraies estimations dans la version en ligne : <b>une clé Gemini gratuite</b> (3 minutes, sans carte), et de préférence <b>une clé Tavily gratuite</b> pour chercher les annonces. Sans clé Tavily, l’appli essaie la recherche Google de Gemini, qui n’est pas ouverte à toutes les clés.</p>
+        <p class="intro only-local">Pour de vraies estimations, il suffit d’<b>une clé gratuite : Gemini</b> (3 minutes, sans carte bancaire). La recherche d’annonces (Tavily) marche déjà <b>sans compte</b> ; une clé Tavily gratuite est seulement utile si tu fais beaucoup d’estimations. Sans clé Gemini, l’appli reste en mode démo avec des annonces simulées.</p>
 
         <section class="svc" data-svc="gemini" data-key="GEMINI_API_KEY">
           <div class="svc-head"><h3><span class="num">1</span> Gemini — l’IA</h3><span class="tag free">Gratuit</span><span class="svc-status"></span></div>
@@ -173,10 +174,11 @@
         </section>
 
         <section class="svc" data-svc="tavily" data-key="TAVILY_API_KEY" data-optional="1">
-          <div class="svc-head"><h3><span class="num">2</span> Tavily — la recherche web</h3><span class="tag free">Facultatif : marche sans compte</span><span class="svc-status"></span></div>
-          <p>Trouve les pages d’annonces sur La Centrale, Leboncoin, AutoScout24, ParuVendu… <b>Sans clé</b>, la recherche est gratuite mais limitée à environ 30 recherches par heure (une estimation sur 3 régions en utilise une douzaine). <b>Avec une clé gratuite</b> : 1 000 recherches par mois et des recherches plus complètes.</p>
+          <div class="svc-head"><h3><span class="num">2</span> Tavily — la recherche web</h3><span class="tag free only-local">Facultatif : marche sans compte</span><span class="tag free only-web">Recommandé en ligne · gratuit</span><span class="svc-status"></span></div>
+          <p class="only-web">Trouve les pages d’annonces sur La Centrale, Leboncoin, AutoScout24, ParuVendu… Dans la version en ligne, la recherche sans compte est bloquée par le navigateur : une clé gratuite (1 000 recherches / mois) est le plus fiable.</p>
+          <p class="only-local">Trouve les pages d’annonces sur La Centrale, Leboncoin, AutoScout24, ParuVendu… <b>Sans clé</b>, la recherche est gratuite mais limitée à environ 30 recherches par heure (une estimation sur 3 régions en utilise une douzaine). <b>Avec une clé gratuite</b> : 1 000 recherches par mois et des recherches plus complètes.</p>
           <details class="tuto-more">
-            <summary>Obtenir une clé Tavily gratuite (facultatif)</summary>
+            <summary>Obtenir une clé Tavily gratuite</summary>
             <ol class="tuto">
               <li>Ouvre <a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> et crée un compte (Google, GitHub ou e-mail).</li>
               <li>Garde le forfait gratuit <b>Researcher</b>. Selon Tavily, il ne demande pas de carte bancaire. Si un formulaire de carte s’affiche, n’entre rien : c’est une offre payante, et la recherche marche de toute façon sans compte.</li>
