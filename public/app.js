@@ -76,7 +76,7 @@ async function refreshConfig() {
 function renderStatus() {
   const chips = [
     ['IA', CONFIG.ia === 'gemini' ? 'Gemini' : CONFIG.ia === 'anthropic' ? 'Claude' : null, 'gemini'],
-    ['Recherche', { tavily: 'Tavily', gemini: 'Google (Gemini)', claude: 'Claude' }[CONFIG.recherche] || null, 'tavily'],
+    ['Recherche', CONFIG.sansCle ? 'Tavily (sans compte)' : { tavily: 'Tavily', gemini: 'Google (Gemini)', claude: 'Claude' }[CONFIG.recherche] || null, CONFIG.ia ? 'tavily' : 'gemini'],
   ];
   $('#status-chips').innerHTML = chips.map(([k, v, svc]) =>
     `<button type="button" class="chip-status ${v ? 'ok' : 'missing'}" data-open-settings="${svc}" title="${v ? 'Configuré' : 'À configurer'}">${k} : ${esc(v || 'à configurer')}</button>`).join('');
@@ -84,7 +84,7 @@ function renderStatus() {
   const banners = [];
   if (!CONFIG.recherche) {
     banners.push(`<div class="banner onboard">
-      <div><b>Mode démo : les annonces affichées sont simulées.</b><br>Pour de vraies estimations, ajoute deux clés gratuites (Gemini et Tavily). Le tuto pas à pas est dans les réglages, ça prend 5 minutes.</div>
+      <div><b>Mode démo : les annonces affichées sont simulées.</b><br>Pour de vraies estimations, ajoute <b>une seule clé gratuite : Gemini</b>, sans carte bancaire. Le tuto pas à pas est dans les réglages, ça prend 3 minutes.</div>
       <button type="button" class="btn" data-open-settings="">Configurer les clés</button></div>`);
   } else if (!CONFIG.ia) {
     banners.push('<div class="banner">Il manque la clé <b>Gemini</b> pour lire les pages trouvées. <button type="button" class="link" data-open-settings="gemini">Ajouter</button></div>');
@@ -117,7 +117,9 @@ function updateHint() {
   $('#src-count').textContent = `${nSrc} site${nSrc > 1 ? 's' : ''}`;
   if (!CONFIG) return;
   const n = selectedCompare().length + 1;
-  $('#cost-hint').textContent = CONFIG.recherche === 'tavily'
+  $('#cost-hint').textContent = CONFIG.recherche === 'tavily' && CONFIG.sansCle
+    ? `${n} zone${n > 1 ? 's' : ''} · environ ${n * 3 + 3} recherches (gratuit sans compte, ~30 / heure) · 1 à 2 min`
+    : CONFIG.recherche === 'tavily'
     ? `${n} zone${n > 1 ? 's' : ''} · environ ${n * 6 + 5} recherches Tavily (sur 1 000 gratuites / mois) · 1 à 2 min`
     : CONFIG.recherche ? `${n} zone${n > 1 ? 's' : ''} · 1 à 3 min` : 'Mode démo · résultat immédiat';
 }

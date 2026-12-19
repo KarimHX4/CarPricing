@@ -4,7 +4,7 @@ import { REGIONS, getRegion } from './regions.js';
 import { SOURCES, pickSources } from './sources.js';
 import { lookupPlate, parseVersion } from './plate.js';
 import { llmProvider, geminiModel, geminiGenerate } from './llm.js';
-import { searchProvider, tavilySearch } from './search.js';
+import { searchProvider, tavilySearch, isKeyless } from './search.js';
 import { readCarteGrise } from './cartegrise.js';
 import { vehicleSheet, marketListings, sellingAdvice } from './research.js';
 import { estimate } from './pricing.js';
@@ -15,6 +15,7 @@ export function getConfig(extra = {}) {
   return {
     ia: llm,
     recherche: searchProvider(),
+    sansCle: searchProvider() === 'tavily' && isKeyless(),
     modele: llm === 'gemini' ? geminiModel() : llm === 'anthropic' ? (process.env.CLAUDE_MODEL || 'claude-sonnet-5-5') : null,
     plaque: !!process.env.REGCHECK_USERNAME,
     regions: REGIONS.map(({ id, nom }) => ({ id, nom })),
@@ -32,9 +33,10 @@ export async function testService(service) {
       const r = await geminiGenerate({ prompt: 'Réponds uniquement par le mot OK.' });
       detail = `réponse « ${r.text.trim().slice(0, 20)} » du modèle ${geminiModel()}`;
     } else if (service === 'tavily') {
-      if (!process.env.TAVILY_API_KEY) throw new Error('Aucune clé Tavily enregistrée.');
       const r = await tavilySearch('Peugeot 308 occasion', { maxResults: 1, rawChars: 0 });
-      detail = `${r.length} résultat${r.length > 1 ? 's' : ''} (1 crédit utilisé)`;
+      detail = isKeyless()
+        ? `la recherche sans compte répond (${r.length} résultat${r.length > 1 ? 's' : ''})`
+        : `${r.length} résultat${r.length > 1 ? 's' : ''} (1 crédit utilisé)`;
     } else if (service === 'anthropic') {
       if (!process.env.ANTHROPIC_API_KEY) throw new Error('Aucune clé Anthropic enregistrée.');
       const { default: Anthropic } = await import('@anthropic-ai/sdk');

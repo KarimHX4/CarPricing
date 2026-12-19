@@ -151,7 +151,7 @@
         <button value="close" class="icon-btn" aria-label="Fermer">✕</button>
       </header>
       <div class="dlg-body">
-        <p class="intro">Pour de vraies estimations, il faut <b>deux clés gratuites</b> (5 minutes, sans carte bancaire en principe) : <b>Gemini</b> pour l’IA et <b>Tavily</b> pour chercher les annonces. Sans clé, l’appli reste en mode démo avec des annonces simulées.</p>
+        <p class="intro">Pour de vraies estimations, il suffit d’<b>une clé gratuite : Gemini</b> (3 minutes, sans carte bancaire). La recherche d’annonces (Tavily) marche déjà <b>sans compte</b> ; une clé Tavily gratuite est seulement utile si tu fais beaucoup d’estimations. Sans clé Gemini, l’appli reste en mode démo avec des annonces simulées.</p>
 
         <section class="svc" data-svc="gemini" data-key="GEMINI_API_KEY">
           <div class="svc-head"><h3><span class="num">1</span> Gemini — l’IA</h3><span class="tag free">Gratuit</span><span class="svc-status"></span></div>
@@ -172,15 +172,17 @@
           <p class="test-result" role="status"></p>
         </section>
 
-        <section class="svc" data-svc="tavily" data-key="TAVILY_API_KEY">
-          <div class="svc-head"><h3><span class="num">2</span> Tavily — la recherche web</h3><span class="tag free">1 000 recherches / mois gratuites</span><span class="svc-status"></span></div>
-          <p>Trouve les pages d’annonces sur La Centrale, Leboncoin, AutoScout24, ParuVendu… Une estimation sur 3 régions utilise environ 25 recherches.</p>
-          <ol class="tuto">
-            <li>Ouvre <a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> et crée un compte (Google, GitHub ou e-mail).</li>
-            <li>Sur le tableau de bord, repère la section <b>API Keys</b> : une clé qui commence par <code>tvly-</code> est déjà créée.</li>
-            <li>Copie-la (icône de copie à côté), colle-la ci-dessous, puis clique sur <b>Tester</b> (le test utilise 1 crédit).</li>
-          </ol>
-          <p class="note">Le forfait gratuit « Researcher » ne demande pas de carte bancaire. Sans carte enregistrée, rien ne peut être facturé : une fois les 1 000 crédits épuisés, les recherches s’arrêtent jusqu’au mois suivant.</p>
+        <section class="svc" data-svc="tavily" data-key="TAVILY_API_KEY" data-optional="1">
+          <div class="svc-head"><h3><span class="num">2</span> Tavily — la recherche web</h3><span class="tag free">Facultatif : marche sans compte</span><span class="svc-status"></span></div>
+          <p>Trouve les pages d’annonces sur La Centrale, Leboncoin, AutoScout24, ParuVendu… <b>Sans clé</b>, la recherche est gratuite mais limitée à environ 30 recherches par heure (une estimation sur 3 régions en utilise une douzaine). <b>Avec une clé gratuite</b> : 1 000 recherches par mois et des recherches plus complètes.</p>
+          <details class="tuto-more">
+            <summary>Obtenir une clé Tavily gratuite (facultatif)</summary>
+            <ol class="tuto">
+              <li>Ouvre <a href="https://app.tavily.com" target="_blank" rel="noopener">app.tavily.com</a> et crée un compte (Google, GitHub ou e-mail).</li>
+              <li>Garde le forfait gratuit <b>Researcher</b>. Selon Tavily, il ne demande pas de carte bancaire. Si un formulaire de carte s’affiche, n’entre rien : c’est une offre payante, et la recherche marche de toute façon sans compte.</li>
+              <li>Sur le tableau de bord, section <b>API Keys</b>, copie la clé qui commence par <code>tvly-</code>, colle-la ci-dessous, puis clique sur <b>Tester</b> (1 crédit).</li>
+            </ol>
+          </details>
           <div class="key-row">
             <input type="password" data-field="TAVILY_API_KEY" placeholder="tvly-…" aria-label="Clé Tavily" spellcheck="false">
             <button type="button" class="btn btn-ghost show" aria-label="Afficher la clé">👁</button>

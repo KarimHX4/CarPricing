@@ -1,6 +1,6 @@
 # CarPricing
 
-Une page web qui estime le **prix de vente d’une voiture d’occasion** à partir de sa carte grise (ou de sa plaque) et de son **kilométrage**, région par région, en croisant plusieurs sites d’annonces et de cotes. **Fonctionne gratuitement** avec deux clés sans carte bancaire.
+Une page web qui estime le **prix de vente d’une voiture d’occasion** à partir de sa carte grise (ou de sa plaque) et de son **kilométrage**, région par région, en croisant plusieurs sites d’annonces et de cotes. **Fonctionne gratuitement** avec une seule clé (Gemini), sans carte bancaire.
 
 ## Ce que ça donne
 
@@ -15,7 +15,7 @@ Une page web qui estime le **prix de vente d’une voiture d’occasion** à par
 
 👉 **https://karimhx4.github.io/CarPricing/**
 
-Rien à installer : ouvre le lien, clique sur **⚙ Réglages & clés** et suis le tuto pour coller tes deux clés gratuites. Tout tourne dans ton navigateur : tes clés restent dans ce navigateur et ne partent que vers Google (Gemini) et Tavily. Chaque personne qui ouvre le lien utilise ses propres clés, donc personne ne consomme les tiennes.
+Rien à installer : ouvre le lien, clique sur **⚙ Réglages & clés** et suis le tuto pour coller ta clé Gemini gratuite. La recherche d’annonces (Tavily) marche sans compte ; une clé Tavily gratuite est facultative. Tout tourne dans ton navigateur : tes clés restent dans ce navigateur et ne partent que vers Google (Gemini) et Tavily. Chaque personne qui ouvre le lien utilise ses propres clés, donc personne ne consomme les tiennes.
 
 Seules différences avec la version locale : pas de lecture de plaque (RegCheck) ni de Claude ; utilise la photo de carte grise.
 
@@ -43,10 +43,10 @@ Le serveur n’écoute que sur ton ordinateur (`127.0.0.1`). Pour l’ouvrir dep
 | Besoin | Par défaut (gratuit) | Option payante |
 |---|---|---|
 | Identifier la voiture | **Photo de la carte grise** lue par Gemini, ou saisie manuelle | Plaque → SIV via RegCheck (`REGCHECK_USERNAME`, 10 consultations offertes puis payant) |
-| Chercher les annonces | **Tavily** : 1 000 recherches / mois offertes | Claude + recherche web (`ANTHROPIC_API_KEY`) |
+| Chercher les annonces | **Tavily sans compte** (~30 recherches / heure), ou avec une clé gratuite (1 000 / mois) | Claude + recherche web (`ANTHROPIC_API_KEY`) |
 | Lire les pages, conseiller | **Gemini** (offre gratuite d’AI Studio) | Claude |
 
-Une estimation sur 3 zones consomme environ 25 recherches Tavily et 5 appels Gemini : **~40 estimations gratuites par mois**, et les résultats sont gardés en cache 12 h (fiche : 30 jours).
+Une estimation sur 3 zones consomme une douzaine de recherches sans compte (environ 2 estimations par heure), ou ~25 avec une clé Tavily (~40 estimations par mois, recherches plus complètes), plus 5 appels Gemini. Les résultats sont gardés en cache 12 h (fiche : 30 jours).
 
 Il n’existe pas, à ma connaissance, de service gratuit fiable qui donne le véhicule à partir de la seule plaque : les fichiers SIV sont revendus par des intermédiaires payants. D’où la photo de carte grise, qui contient en plus le type D.2 et le CNIT, plus précis que la plaque.
 

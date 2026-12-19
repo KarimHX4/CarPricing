@@ -3,15 +3,18 @@ import { llmProvider } from './llm.js';
 
 export function searchProvider() {
   const forced = (process.env.SEARCH_PROVIDER || '').toLowerCase();
-  if (forced === 'tavily' && process.env.TAVILY_API_KEY) return 'tavily';
+  if (forced === 'tavily' && llmProvider()) return 'tavily';
   if (forced === 'gemini' && process.env.GEMINI_API_KEY) return 'gemini';
   if (forced === 'claude' && process.env.ANTHROPIC_API_KEY) return 'claude';
   if (forced === 'none') return null;
-  if (process.env.TAVILY_API_KEY && llmProvider()) return 'tavily';
-  if (process.env.GEMINI_API_KEY) return 'gemini';
+  // Tavily marche aussi SANS clé (mode « keyless », gratuit, ~30 recherches / heure par adresse IP).
+  if (llmProvider() === 'gemini' || process.env.TAVILY_API_KEY) return 'tavily';
   if (process.env.ANTHROPIC_API_KEY) return 'claude';
   return null;
 }
+
+/** Vrai si Tavily est utilisé sans compte (limite horaire partagée). */
+export const isKeyless = () => !process.env.TAVILY_API_KEY;
 
 /**
  * Une recherche Tavily. Renvoie [{ url, title, content }] (content = extrait + page en markdown, tronqués).
@@ -29,7 +32,9 @@ export async function tavilySearch(query, { domains, maxResults = 8, rawChars = 
   try {
     res = await fetch('https://api.tavily.com/search', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
+      headers: isKeyless()
+        ? { 'content-type': 'application/json', 'X-Tavily-Access-Mode': 'keyless' }
+        : { 'content-type': 'application/json', authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(60000),
     });
@@ -40,6 +45,9 @@ export async function tavilySearch(query, { domains, maxResults = 8, rawChars = 
   if (!res.ok) {
     const msg = json?.detail?.error || json?.error || `HTTP ${res.status}`;
     if (res.status === 401) throw new Error('Clé Tavily refusée : vérifie-la dans Réglages.');
+    if (isKeyless() && (res.status === 429 || /hourly_cap|keyless/i.test(JSON.stringify(json)))) {
+      throw new Error('Limite de la recherche gratuite sans compte atteinte (~30 recherches par heure). Réessaie dans une heure, ou ajoute une clé Tavily gratuite dans Réglages (1 000 recherches / mois).');
+    }
     throw new Error(res.status === 432 || res.status === 433 || res.status === 429 ? `Quota Tavily atteint : ${msg}` : `Tavily : ${msg}`);
   }
   return (json.results || []).map((r) => ({

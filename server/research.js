@@ -1,7 +1,7 @@
 // Les trois recherches confiées à Claude : fiche du véhicule, annonces comparables, conseils.
 import { research } from './claude.js';
 import { generate, geminiGrounded } from './llm.js';
-import { searchProvider, multiSearch } from './search.js';
+import { searchProvider, multiSearch, isKeyless } from './search.js';
 import { cached } from './cache.js';
 import { normalizeDepartement, regionOfDepartement } from './regions.js';
 import { parseVersion } from './plate.js';
@@ -120,7 +120,7 @@ Schéma JSON :
   if (v.tvv) queries.unshift({ query: `${base} "${v.tvv}"`, maxResults: 5 });
   else if (v.cnit) queries.unshift({ query: `"${v.cnit}"`, maxResults: 5 });
   return cached(['sheet', v.version, v.marque, v.modele, v.annee, v.cnit, v.tvv], 24 * 30, async () => {
-    const r = await runTask({ prompt, queries, maxSearches: 6, maxTokens: 8000 });
+    const r = await runTask({ prompt, queries, maxSearches: isKeyless() ? 2 : 6, maxTokens: 8000 });
     return { ...(r.data || {}), sources: r.sources.slice(0, 15), searches: r.searches };
   });
 }
@@ -156,7 +156,8 @@ Schéma JSON :
   const where = region.id === 'france' ? '' : region.nom;
   const what = `${v.marque} ${v.modele} ${motorKeywords(v)} occasion`;
   const queries = [
-    ...chunk(sites, 3).map((g) => ({ query: `${what} ${where}`.trim(), domains: g.map((s) => s.domaine), maxResults: 8 })),
+    // Sans compte Tavily (limite horaire), on regroupe les sites en 2 recherches au lieu de 4.
+    ...chunk(sites, isKeyless() ? Math.ceil(sites.length / 2) || 1 : 3).map((g) => ({ query: `${what} ${where}`.trim(), domains: g.map((s) => s.domaine), maxResults: isKeyless() ? 10 : 8 })),
     { query: `${what} ${v.annee || ''} ${where} prix`.trim(), maxResults: 8 },
   ];
   if (coteSites.length) queries.push({ query: `cote ${v.marque} ${v.modele} ${motorKeywords(v)} ${v.annee || ''}`, domains: coteSites.map((s) => s.domaine), maxResults: 5 });
@@ -165,7 +166,7 @@ Schéma JSON :
     const r = await runTask({
       prompt,
       queries,
-      maxSearches: Number(process.env.SEARCHES_PER_REGION || 6),
+      maxSearches: Number(process.env.SEARCHES_PER_REGION || (isKeyless() ? 3 : 6)),
       city: region.ville,
       maxTokens: 16000,
     });
@@ -235,6 +236,6 @@ Schéma JSON :
     { query: `${v.marque} ${v.modele} occasion ${v.annee || ''} marché demande cote`, maxResults: 6 },
     { query: `${v.marque} ${v.modele} quelle motorisation finition choisir occasion`, maxResults: 6 },
   ];
-  const r = await runTask({ prompt, queries, maxSearches: 3, city: 'Paris', maxTokens: 6000 });
+  const r = await runTask({ prompt, queries, maxSearches: isKeyless() ? 1 : 3, city: 'Paris', maxTokens: 6000 });
   return { ...(r.data || {}), sources: r.sources.slice(0, 12) };
 }

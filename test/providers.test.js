@@ -46,7 +46,19 @@ test('détection des fournisseurs gratuits', () => {
   assert.equal(llmProvider(), 'gemini');
   assert.equal(searchProvider(), 'tavily');
   delete process.env.TAVILY_API_KEY;
-  assert.equal(searchProvider(), 'gemini');
+  assert.equal(searchProvider(), 'tavily', 'sans clé Tavily : recherche sans compte');
+  delete process.env.GEMINI_API_KEY;
+  assert.equal(searchProvider(), null);
+});
+
+test('recherche sans compte : en-tête keyless, budget réduit', async () => {
+  delete process.env.TAVILY_API_KEY;
+  fakeFetch({ annonces: [], cotes: [], note: '' });
+  await marketListings(v, 87000, getRegion('hdf'), pickSources());
+  const tav = calls.filter((c) => c.url.startsWith('https://api.tavily.com'));
+  assert.equal(tav.length, 3);
+  assert.equal(tav[0].headers['X-Tavily-Access-Mode'], 'keyless');
+  assert.equal(tav[0].headers.authorization, undefined);
 });
 
 test('annonces : Tavily puis extraction Gemini, liens inventés rejetés', async () => {

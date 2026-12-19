@@ -44,7 +44,7 @@ export async function openSettings(focusSvc) {
   const dlg = $('#settings');
   await refresh();
   if (!dlg.open) dlg.showModal();
-  const target = focusSvc ? dlg.querySelector(`.svc[data-svc="${focusSvc}"]`) : [...dlg.querySelectorAll('.svc')].find((s) => !current?.[s.dataset.key]?.set);
+  const target = focusSvc ? dlg.querySelector(`.svc[data-svc="${focusSvc}"]`) : [...dlg.querySelectorAll('.svc:not([data-optional])')].find((s) => !current?.[s.dataset.key]?.set);
   const first = dlg.querySelector('.svc');
   if (target) {
     target.closest('details')?.setAttribute('open', '');
@@ -69,8 +69,10 @@ function render() {
     const st = current[svc.dataset.key] || {};
     const el = svc.querySelector('.svc-status');
     el.className = `svc-status ${st.set ? 'ok' : 'missing'}`;
-    el.textContent = st.set ? `✓ configurée (${st.value}, via ${st.source})` : 'Pas encore configurée';
-    svc.classList.toggle('done', !!st.set);
+    const optional = svc.dataset.optional === '1';
+    el.className = `svc-status ${st.set || optional ? 'ok' : 'missing'}`;
+    el.textContent = st.set ? `✓ configurée (${st.value}, via ${st.source})` : optional ? '✓ sans compte (~30 recherches / heure)' : 'Pas encore configurée';
+    svc.classList.toggle('done', !!st.set || optional);
   });
   document.querySelectorAll('#settings select[data-field]').forEach((sel) => {
     sel.value = current[sel.dataset.field]?.value || '';
@@ -101,7 +103,7 @@ async function test(svc) {
   const out = svc.querySelector('.test-result');
   const btn = svc.querySelector('.test');
   if (input.value.trim() && !(await save({ [input.dataset.field]: input.value.trim() }, 'Clé enregistrée.'))) return;
-  if (!current?.[svc.dataset.key]?.set) { out.className = 'test-result err'; out.textContent = 'Colle d’abord la clé dans le champ.'; return; }
+  if (!current?.[svc.dataset.key]?.set && svc.dataset.optional !== '1') { out.className = 'test-result err'; out.textContent = 'Colle d’abord la clé dans le champ.'; return; }
   btn.disabled = true;
   out.className = 'test-result';
   out.innerHTML = '<span class="spin"></span> Test en cours…';
