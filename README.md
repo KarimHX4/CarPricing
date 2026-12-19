@@ -19,7 +19,9 @@ Rien à installer : ouvre le lien, clique sur **⚙ Réglages & clés** et suis 
 
 Seules différences avec la version locale : pas de lecture de plaque (RegCheck) ni de Claude ; utilise la photo de carte grise.
 
-La version en ligne est reconstruite automatiquement à chaque push sur `main` (`.github/workflows/pages.yml`, build : `npm run build:web` → `docs/`). Activation une seule fois dans le dépôt : **Settings → Pages → Source : GitHub Actions**.
+La version en ligne est le dossier `docs/`, publié par GitHub Pages depuis la branche `main` (une page d’accueil à la racine y redirige). Après une modification de `public/` ou `server/`, lance `npm run build:web` et committe `docs/` ; la vérification GitHub Actions (`.github/workflows/pages.yml`) signale un oubli.
+
+Pour une adresse sans `/docs/` : **Settings → Pages → Branch : `main` / dossier `/docs`**.
 
 ## Version locale
 

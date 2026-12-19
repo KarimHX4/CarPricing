@@ -3,4 +3,3 @@ node_modules/
 data/cache/
 data/settings.json
 .DS_Store
-docs/
