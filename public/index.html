@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CarPricing — combien vaut ma voiture ?</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23003399%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22%3E€%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">€</span> CarPricing</div>
+      <p class="tagline">Estimation multi-sources du prix de vente d’une voiture d’occasion, région par région.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="banners"></div>
+
+    <form id="form" class="card form" autocomplete="off">
+      <div class="row">
+        <label class="field plate-field">
+          <span class="label">Immatriculation</span>
+          <span class="plate">
+            <span class="plate-band" aria-hidden="true"><span class="stars">★</span>F</span>
+            <input id="plaque" name="plaque" placeholder="AB-123-CD" maxlength="10" spellcheck="false" aria-label="Plaque d'immatriculation">
+          </span>
+        </label>
+        <label class="field">
+          <span class="label">Kilométrage</span>
+          <span class="suffix-input"><input id="km" name="km" inputmode="numeric" placeholder="87 000" required><span>km</span></span>
+        </label>
+        <label class="field">
+          <span class="label">Région de vente</span>
+          <select id="region" name="region"></select>
+        </label>
+        <label class="field">
+          <span class="label">État général</span>
+          <select id="etat" name="etat">
+            <option value="excellent">Excellent (+4 %)</option>
+            <option value="bon" selected>Bon, entretien suivi</option>
+            <option value="moyen">Moyen, petits frais (−7 %)</option>
+            <option value="a-revoir">À revoir (−15 %)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="cg">
+        <label class="btn btn-ghost" for="cg-file">📷 Lire ma carte grise (photo)</label>
+        <input type="file" id="cg-file" accept="image/*" capture="environment" hidden>
+        <span class="hint" id="cg-status">Gratuit avec Gemini. Masque ou recadre ton nom et ton adresse avant : seuls les champs techniques sont lus.</span>
+      </div>
+
+      <details class="more" id="manual-box">
+        <summary>Saisir ou corriger le véhicule à la main</summary>
+        <div class="row manual">
+          <label class="field"><span class="label">Marque</span><input data-m="marque" placeholder="Peugeot"></label>
+          <label class="field"><span class="label">Modèle</span><input data-m="modele" placeholder="308"></label>
+          <label class="field wide"><span class="label">Version (carte grise / annonce)</span><input data-m="version" placeholder="1.2 PureTech 130 S&amp;S EAT8 Allure"></label>
+          <label class="field"><span class="label">1re mise en circulation</span><input data-m="dateMiseEnCirculation" type="date"></label>
+          <label class="field"><span class="label">Énergie</span><select data-m="energie"><option>Essence</option><option>Diesel</option><option>Hybride</option><option>Hybride rechargeable</option><option>Électrique</option><option>GPL</option></select></label>
+          <label class="field"><span class="label">Boîte</span><select data-m="boite"><option>Manuelle</option><option>Automatique</option></select></label>
+          <label class="field"><span class="label">Puissance (ch)</span><input data-m="puissanceDin" inputmode="numeric" placeholder="130"></label>
+          <label class="field"><span class="label">Type D.2 (carte grise)</span><input data-m="tvv" placeholder="ex. 4CHNCF/1"></label>
+          <label class="field"><span class="label">CNIT D.2.1</span><input data-m="cnit" placeholder="ex. M10PGTVP…"></label>
+          <label class="field"><span class="label">Puissance fiscale (CV)</span><input data-m="puissanceFiscale" inputmode="numeric" placeholder="7"></label>
+          <label class="field"><span class="label">Finition (si connue)</span><input data-m="finition" placeholder="Allure, GT Line…"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="use-manual"> Utiliser cette saisie plutôt que la plaque</label>
+      </details>
+
+      <details class="more">
+        <summary>Comparer avec d’autres régions et choisir les sources</summary>
+        <div class="sub">
+          <span class="label">Comparer aussi avec</span>
+          <div id="compare" class="chips"></div>
+        </div>
+        <div class="sub">
+          <span class="label">Sources interrogées</span>
+          <div id="sources" class="chips"></div>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button type="submit" id="go" class="btn">Estimer le prix</button>
+        <span class="hint" id="cost-hint"></span>
+      </div>
+    </form>
+
+    <section id="progress" class="card progress" hidden>
+      <h2>Recherche en cours</h2>
+      <ol id="steps"></ol>
+    </section>
+
+    <section id="results" hidden>
+      <div class="grid-2">
+        <article class="card" id="vehicle-card"></article>
+        <article class="card hero" id="price-card"></article>
+      </div>
+      <article class="card" id="advice-card" hidden></article>
+      <div class="grid-2">
+        <article class="card" id="regions-card"></article>
+        <article class="card" id="sheet-card"></article>
+      </div>
+      <article class="card" id="chart-card"></article>
+      <article class="card" id="table-card"></article>
+      <article class="card" id="sources-card"></article>
+      <article class="card method">
+        <h2>Méthode et limites</h2>
+        <ul>
+          <li><b>Identification</b> : photo de la carte grise lue par l’IA (gratuit), saisie manuelle, ou plaque via RegCheck (payant, en option). La finition (« GT Line » ou non) est déduite de la version et du type D.2, puis recoupée par une recherche web.</li>
+          <li><b>Options</b> : les équipements de série de la finition sont retrouvés en ligne. Les options réellement montées sur <i>votre</i> voiture ne se lisent qu’avec le VIN (case E de la carte grise) auprès du réseau de la marque.</li>
+          <li><b>Marché</b> : un moteur de recherche (Tavily, gratuit) trouve les pages d’annonces sur les sites choisis, puis l’IA (Gemini, gratuit) en extrait prix, kilométrage, année et finition. Pas de scraping direct. Chaque annonce est cliquable : vérifiez-les.</li>
+          <li><b>Calcul</b> : régression sur les annonces (âge, kilométrage, vendeur pro/particulier, finition), annonces aberrantes écartées. Les annonces sont des prix <i>demandés</i> : le prix réaliste retire une marge de négociation de 5 %, la reprise retire ~20 % au prix pro (préparation, garantie, marge).</li>
+          <li>La « cote théorique » (décote à partir du prix neuf) n’est qu’un garde-fou, pas une source.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

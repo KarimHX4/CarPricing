@@ -1,0 +1,24 @@
+{
+  "name": "carpricing",
+  "version": "0.1.0",
+  "description": "Estimation du prix de vente d'une voiture d'occasion à partir de la plaque, multi-sources, par région",
+  "main": "server/index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "NODE_ENV=test node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}
