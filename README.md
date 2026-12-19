@@ -11,7 +11,19 @@ Une page web qui estime le **prix de vente d’une voiture d’occasion** à par
 - **Toutes les annonces trouvées**, cliquables, sur un graphe prix/kilométrage et dans un tableau triable.
 - **Recommandations de l’IA** : attractivité du modèle, ce qui est recherché et pourquoi, prix d’annonce conseillé, prix plancher, canal et moment pour vendre.
 
-## Démarrer (gratuit)
+## Version en ligne (le plus simple)
+
+👉 **https://karimhx4.github.io/CarPricing/**
+
+Rien à installer : ouvre le lien, clique sur **⚙ Réglages & clés** et suis le tuto pour coller tes deux clés gratuites. Tout tourne dans ton navigateur : tes clés restent dans ce navigateur et ne partent que vers Google (Gemini) et Tavily. Chaque personne qui ouvre le lien utilise ses propres clés, donc personne ne consomme les tiennes.
+
+Seules différences avec la version locale : pas de lecture de plaque (RegCheck) ni de Claude ; utilise la photo de carte grise.
+
+La version en ligne est reconstruite automatiquement à chaque push sur `main` (`.github/workflows/pages.yml`, build : `npm run build:web` → `docs/`). Activation une seule fois dans le dépôt : **Settings → Pages → Source : GitHub Actions**.
+
+## Version locale
+
+
 
 ```bash
 npm install
@@ -62,6 +74,7 @@ Sans Tavily, `SEARCH_PROVIDER=gemini` fait chercher Gemini lui-même via Google 
 ```
 server/
   index.js       API Express + flux SSE de progression
+  core.js        logique commune serveur / version en ligne
   settings.js    clés saisies dans la page (data/settings.json)
   cartegrise.js  photo de carte grise → véhicule (IA)
   plate.js       plaque → véhicule (RegCheck, option) + lecture de la finition
@@ -75,5 +88,7 @@ server/
   demo.js        données simulées du mode démo
   cache.js       cache disque
 public/          page web (HTML/CSS/JS sans build), settings.js = fenêtre Réglages
+web/             adaptations navigateur de la version en ligne (clés et cache en localStorage)
+scripts/         build-web.mjs : construit la version en ligne dans docs/
 test/            tests (npm test), sans appel réseau
 ```

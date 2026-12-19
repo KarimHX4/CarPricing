@@ -82,7 +82,7 @@ export async function geminiGrounded({ system, prompt, model = process.env.GEMIN
 
 async function anthropicGenerate({ system, prompt, images = [] }) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, dangerouslyAllowBrowser: typeof window !== 'undefined' });
   const content = [
     ...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mimeType, data: i.data } })),
     { type: 'text', text: prompt },

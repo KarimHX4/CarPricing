@@ -206,13 +206,13 @@
                 <option value="">Automatique (Tavily si sa clé est là)</option>
                 <option value="tavily">Tavily + Gemini (recommandé)</option>
                 <option value="gemini">Gemini + Google Search (expérimental, liens non vérifiables)</option>
-                <option value="claude">Claude + recherche web (payant)</option>
+                <option value="claude" class="only-local">Claude + recherche web (payant)</option>
               </select>
             </label>
           </div>
         </details>
 
-        <details class="adv">
+        <details class="adv only-local">
           <summary>Options payantes (facultatives)</summary>
 
           <section class="svc" data-svc="regcheck" data-key="REGCHECK_USERNAME">
@@ -246,7 +246,8 @@
           </section>
         </details>
 
-        <p class="note">Les clés restent sur cet ordinateur (fichier <code>data/settings.json</code>, exclu de Git) et ne partent que vers le service concerné. Elles ne sont jamais réaffichées en entier.</p>
+        <p class="note only-local">Les clés restent sur cet ordinateur (fichier <code>data/settings.json</code>, exclu de Git) et ne partent que vers le service concerné. Elles ne sont jamais réaffichées en entier.</p>
+        <p class="note only-web">Version en ligne : tes clés restent <b>dans ce navigateur</b> (stockage local) et ne partent que vers Google (Gemini) et Tavily. Personne d’autre ne les voit, pas même le propriétaire du site. Sur un ordinateur partagé, clique sur « Effacer » après usage.</p>
       </div>
       <footer class="dlg-foot">
         <span class="hint" id="settings-msg" role="status"></span>

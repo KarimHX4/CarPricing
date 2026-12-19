@@ -265,3 +265,6 @@ code { font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-
   body { background: #fff; }
   .card { box-shadow: none; break-inside: avoid; }
 }
+
+/* Version locale / en ligne */
+body:not([data-hebergement="web"]) .only-web, body[data-hebergement="web"] .only-local { display: none !important; }

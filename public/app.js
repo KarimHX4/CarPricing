@@ -66,6 +66,8 @@ function store(k, v) {
 
 async function refreshConfig() {
   CONFIG = await (await fetch('/api/config')).json();
+  document.body.dataset.hebergement = CONFIG.hebergement || 'local';
+  if (CONFIG.hebergement === 'web') document.querySelector('#settings option[value="claude"]')?.remove();
   renderStatus();
   if (CONFIG.regions && $('#tab-btn-plaque')) setMode(mode);
   updateHint();
@@ -105,6 +107,7 @@ function setMode(m) {
   const note = $('#plate-note');
   if (CONFIG.plaque) note.textContent = 'Plaque lue dans le fichier des cartes grises via RegCheck (1 crédit par plaque, mis en cache 30 jours).';
   else if (!CONFIG.recherche) note.textContent = 'Mode démo : n’importe quelle plaque renvoie une Peugeot 308 fictive.';
+  else if (CONFIG.hebergement === 'web') note.innerHTML = 'Dans la version en ligne, la plaque ne peut pas être lue (RegCheck, payant, n’est disponible qu’en version locale). Utilise l’onglet <button type="button" class="link" id="go-cg">Carte grise ou saisie</button> : c’est gratuit.';
   else note.innerHTML = 'La lecture de plaque passe par RegCheck, payant après 10 essais. <button type="button" class="link" data-open-settings="regcheck">Configurer RegCheck</button> ou utilise l’onglet <button type="button" class="link" id="go-cg">Carte grise ou saisie</button> (gratuit).';
   $('#go-cg')?.addEventListener('click', () => setMode('cg'));
 }

@@ -6,7 +6,7 @@ let clientKey = null;
 function getClient() {
   if (!client || clientKey !== process.env.ANTHROPIC_API_KEY) {
     clientKey = process.env.ANTHROPIC_API_KEY;
-    client = new Anthropic({ apiKey: clientKey });
+    client = new Anthropic({ apiKey: clientKey, dangerouslyAllowBrowser: typeof window !== 'undefined' });
   }
   return client;
 }
